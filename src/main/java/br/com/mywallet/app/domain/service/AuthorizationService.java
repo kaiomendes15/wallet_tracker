@@ -33,7 +33,9 @@ public class AuthorizationService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        return repository.findByEmail(email);
+
+        return repository.findByEmail(email)
+                .orElseThrow(() -> new UsernameNotFoundException("Usuário não encontrado com o e-mail: " + email));
     }
 
     public AuthenticationResponseDTO login(AuthenticationRequestDTO data) {
@@ -58,7 +60,7 @@ public class AuthorizationService implements UserDetailsService {
 
     @Transactional
     public void register(RegisterDTO data) {
-        if (this.repository.findByEmail(data.email()) != null) {
+        if (this.repository.findByEmail(data.email()).isPresent()) {
             throw new RegraDeNegocioException("Este e-mail já está cadastrado.");
         }
 

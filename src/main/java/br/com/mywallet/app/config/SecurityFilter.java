@@ -1,5 +1,6 @@
 package br.com.mywallet.app.config;
 
+import br.com.mywallet.app.domain.exceptions.RegraDeNegocioException;
 import br.com.mywallet.app.domain.service.TokenService;
 import br.com.mywallet.app.repository.UsuarioRepository;
 import jakarta.servlet.FilterChain;
@@ -30,19 +31,25 @@ public class SecurityFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-        String token = recoverToken(request);
+        var token = this.recoverToken(request);
 
         if (token != null) {
-            String subject = tokenService.validateToken(token);
-            UserDetails user = usuarioRepository.findByEmail(subject);
+            var subject = tokenService.validateToken(token);
 
-            // CORREÇÃO PRINCIPAL: Verificamos se o usuário foi encontrado
-            if (user != null) {
-                UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+            // 1. Busca o usuário. Se não achar, lança erro imediatamente.
+            // O JPA retorna Optional<Usuario>, mas como Usuario implementa UserDetails,
+            // podemos atribuir diretamente à variável do tipo UserDetails.
+            UserDetails user = usuarioRepository.findByEmail(subject)
+                    .orElseThrow(() -> new RegraDeNegocioException("Usuário não encontrado!"));
 
-                SecurityContextHolder.getContext().setAuthentication(authentication);
-            }
+            // 2. Autenticação (Só chega aqui se o usuário existir)
+            var authentication = new UsernamePasswordAuthenticationToken(
+                    user,
+                    null,
+                    user.getAuthorities()
+            );
+
+            SecurityContextHolder.getContext().setAuthentication(authentication);
         }
 
         filterChain.doFilter(request, response);

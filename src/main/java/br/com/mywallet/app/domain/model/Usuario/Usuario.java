@@ -35,8 +35,11 @@ public class Usuario implements UserDetails {
     @Column(unique = true)
     private String email;
 
-    @NotBlank
+    @Column(nullable = true)
     private String hashSenha;
+
+    @Enumerated(EnumType.STRING)
+    private AuthProvider provider;
 
     private Double rendaMensal;
 
